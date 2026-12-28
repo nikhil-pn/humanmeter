@@ -20,7 +20,7 @@ echo "   source code on Sourcify: $(curl -sf "https://sourcify.dev/server/v2/con
 
 echo "3. The first agent was accepted (true), the second agent of the same person was refused (false):"
 for tx in acceptedTx refusedTx; do echo "   $(cast receipt "$(get $tx)" status --rpc-url "$RPC")  $(get $tx)"; done
-tx=$(cast tx "$(get refusedTx)" --json --rpc-url "$RPC")
+tx=$(cast tx "$(get refusedTx)" --json --rpc-url "$RPC" | jq ".data // .")
 part() { echo "$tx" | jq -r ".$1"; }
 again=$(cast call "$(part to)" --data "$(part input)" --from "$(part from)" --block "$(cast to-dec "$(part blockNumber)")" --rpc-url "$RPC" 2>&1 || true)
 if [[ $again == *"${LIMIT_REACHED:=$(cast sig 'LimitReached(uint256)')}"* ]]; then echo "   reason: LimitReached"

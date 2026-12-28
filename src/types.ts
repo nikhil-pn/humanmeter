@@ -35,6 +35,8 @@ export interface GateOptions {
   free: number;
   /** 86400 = one UTC day, 0 = once and for all. */
   windowSeconds: number;
+  /** Give up on the registry after this long and ask for payment. Default 5000. */
+  identityTimeoutMs?: number;
   /** Milliseconds, like Date.now. For tests. */
   now?: () => number;
 }

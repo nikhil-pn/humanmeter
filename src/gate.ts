@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { Decision, GateOptions, GateRequest } from './types.ts';
 
+/** The SDK's RPC client retries for ever while the node is down, so `verify` alone could hang the request. */
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /** Decides whether a request is one of a person's free uses or has to pay. Never free when in doubt. */
 export class Gate {
   #o: GateOptions;
@@ -30,7 +37,8 @@ export class Gate {
 
     let agent;
     try {
-      agent = await this.#o.verifier.verify({ signature, timestamp, method: r.method, url: r.url });
+      const check = this.#o.verifier.verify({ signature, timestamp, method: r.method, url: r.url });
+      agent = await within(this.#o.identityTimeoutMs ?? 5000, check);
     } catch {
       return { kind: 'pay', reason: 'identity-unavailable' };
     }

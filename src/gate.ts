@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
 import type { Decision, GateOptions, GateRequest, RefuseReason } from './types.ts';
 
 /** The SDK's RPC client retries for ever while the node is down, so `verify` alone could hang the request. */
 function within<T>(ms: number, work: Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout;
+  let timer: ReturnType<typeof setTimeout>;
   const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
@@ -11,7 +10,11 @@ function within<T>(ms: number, work: Promise<T>): Promise<T> {
 /** A signature Self's SDK accepts is at most five minutes old. */
 const SIGNATURE_LIFE_MS = 300_000;
 
-const sha256 = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+/** Web Crypto, so the gate also runs where there is no Node: Cloudflare Workers, Deno, Bun. */
+async function sha256(parts: unknown[]): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(parts)));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 /** The HTTP status for a refusal: 503 when we could not check, 403 when we did. */
 export const refusal = (reason: RefuseReason): 403 | 503 => (reason === 'identity-unavailable' ? 503 : 403);
@@ -51,7 +54,7 @@ export class Gate {
     if (!signature || !timestamp) return no('no-identity');
 
     const body = await r.body?.();
-    const request = sha256([signature, timestamp, r.method, r.url, body ?? '']);
+    const request = await sha256([signature, timestamp, r.method, r.url, body ?? '']);
     if (paying && this.#cameBack(request)) return { kind: 'pay', reason: 'payment-attached' };
 
     let agent;
@@ -77,7 +80,7 @@ export class Gate {
     // Person number 0 means "unknown". Counting it would put every such agent into one shared allowance.
     if (person === 0n) return { kind: 'pay', reason: 'bad-identity' };
     const { store } = this.#o;
-    const { key, expiresAt } = this.#window(action, person);
+    const { key, expiresAt } = await this.#window(action, person);
     let used;
     try {
       used = free > 0 ? await within(this.#o.storeTimeoutMs ?? 2000, store.take(key, free, expiresAt)) : null;
@@ -90,18 +93,18 @@ export class Gate {
 
   /** How many uses the person has taken in this window. Takes none. */
   async used(action: string, person: bigint): Promise<number> {
-    return this.#o.store.used(this.#window(action, person).key);
+    return this.#o.store.used((await this.#window(action, person)).key);
   }
 
   #now(): number {
     return this.#o.now?.() ?? Date.now();
   }
 
-  #window(action: string, person: bigint): { key: string; expiresAt: number } {
+  async #window(action: string, person: bigint): Promise<{ key: string; expiresAt: number }> {
     const { windowSeconds, salt } = this.#o;
     const window = windowSeconds === 0 ? 0 : Math.floor(this.#now() / 1000 / windowSeconds);
     return {
-      key: sha256([salt, action, windowSeconds, window, person.toString()]),
+      key: await sha256([salt, action, windowSeconds, window, person.toString()]),
       expiresAt: windowSeconds === 0 ? Number.MAX_SAFE_INTEGER : (window + 1) * windowSeconds,
     };
   }

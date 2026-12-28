@@ -66,6 +66,8 @@ app.get('/v1/thing', perHuman(gate, 'thing', paymentMiddleware(routes, resourceS
 export const GET = perHumanFetch(gate, 'thing', handler, withX402(handler, price, resourceServer));
 ```
 
+A complete Next.js app: [`examples/nextjs`](examples/nextjs/app/api/thing/route.ts).
+
 | Counts live in | Use it when |
 |---|---|
 | `SqliteStore` | one machine. Needs Node 22.13 or newer |

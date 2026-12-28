@@ -7,3 +7,7 @@ contracts/cache
 site/dist/
 dist/
 *.tgz
+.next/
+next-env.d.ts
+examples/nextjs/tsconfig.json
+examples/nextjs/package-lock.json

@@ -16,6 +16,7 @@ h3 { font-size: 1.2rem; line-height: 1.3; font-weight: 650; }
 a { color: inherit; text-underline-offset: .18em; }
 code, pre, .addr, #address { font-family: PlexMono, ui-monospace, monospace; }
 code { font-size: .9em; }
+:not(pre) > code { overflow-wrap: anywhere; }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
 main :focus-visible { outline-color: var(--moss); }

@@ -42,7 +42,7 @@ You can also call the contract yourself: `meter.take(msg.sender, action, limit, 
 It isn't on npm yet. Install it from the release:
 
 ```bash
-npm i https://github.com/nikhil-pn/humanmeter/releases/download/v0.2.0/humanmeter-0.2.0.tgz @selfxyz/agent-sdk
+npm i https://github.com/nikhil-pn/humanmeter/releases/download/v0.3.0/humanmeter-0.3.0.tgz @selfxyz/agent-sdk
 ```
 
 ```ts
@@ -87,6 +87,15 @@ A complete Next.js app: [`examples/nextjs`](examples/nextjs/app/api/thing/route.
 It works with the published x402 buyer, unchanged. That buyer sends its identity headers again when it pays, and Self's
 SDK refuses the repeated signature. The gate leaves paid calls to x402, so they go through.
 
+**People only.** Some sellers want a known person on every call, also when it pays. Add `peopleOnly: true` (`free` may then
+be 0). Strangers get 403 and no price. A normal x402 buyer still works: a signature we checked on the first call may come
+back once, with the payment, for the same request. Without this, buyers that sign once are refused as a replay
+([altana-sdk#189](https://github.com/altananetwork/altana-sdk/issues/189), [our tests](test/people-only.test.ts)).
+
+**You already check Self yourself?** Then use only the count: `await gate.count('thing', nullifier)`. It answers `free` or
+`pay`, and takes a different limit for each call if you have several kinds of customer. `gate.used('thing', nullifier)`
+reads without taking.
+
 **Why `sybilLimit(10)`.** With `sybilLimit(0)`, Self's SDK 0.4.0 never reads the person number and reports 0 for
 everybody ([test](test/nullifier.test.ts)). Counting by that number gives all your users one shared allowance. The gate
 refuses number 0.
@@ -100,8 +109,8 @@ curl -i localhost:3431/v1/census                                     # 402, with
 AGENT_PRIVATE_KEY=0x... node scripts/ask.ts http://localhost:3431/v1/census   # your Self agent: free
 ```
 
-The same seller also runs [Bhav](https://github.com/nikhil-pn/bhav), our own price service, on HumanMeter: `/v1/prices?q=eggs%2030`
-(set `PRICES_MODULE`). Bhav once had this limit written by hand.
+The same seller can also serve the live prices of [Bhav](https://github.com/nikhil-pn/bhav), our own price service:
+`/v1/prices?q=eggs%2030` (set `PRICES_MODULE`). Bhav's own API still has this limit written by hand.
 
 ## Limits
 

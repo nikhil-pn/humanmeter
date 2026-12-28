@@ -14,7 +14,7 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 |---|---|---|---|
 | A1 | One person uses a second, third and fourth agent | They share one count | tested: gate, contract, live registry |
 | A2 | Ten signed calls at the same moment, three left | Exactly three are free | tested |
-| A3 | Two server processes on one SQLite file | Exactly the limit, never more | tested |
+| A3 | Two server processes on one SQLite file | Exactly the limit, never more | tested. On a busy machine one process could lock the other out; fixed in 0.3.0 |
 | A4 | The seller restarts | The count stays with SQLite. **The memory store forgets it** | tested |
 | A5 | Use it up at 23:59 UTC and again at 00:01 | **Works: up to twice the limit around midnight.** Windows are fixed | tested, known limit |
 | A6 | Make the handler fail to get the use back | A 500 gives it back, a 400 does not | tested |
@@ -42,6 +42,20 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 | B12 | The store is down or never answers | Nobody gets a free use, paying still works. The gate stops waiting after 2 seconds | tested. Before, this was an error 500 |
 | B13 | A signed `POST` with another body | 402: the signature covers the exact body | tested, Express and web |
 | B14 | A seller forgets to keep the raw body in Express | An error 500 that says what to add, never a free answer | tested |
+
+## People only (`peopleOnly: true`)
+
+| # | Attack | What happens | State |
+|---|---|---|---|
+| E1 | A stock x402 buyer that signs once and repeats the signature when it pays | Pays once, gets its answer | tested |
+| E2 | A stranger, with or without a payment | 403, no price, nothing settled | tested |
+| E3 | The same signature with two payments, later or at the same moment | One gets through to x402 | tested |
+| E4 | A signature checked for one route, used on another | 403 | tested |
+| E5 | A payment more than five minutes after the check | 403: sign again | tested |
+| E6 | A buyer that signs again for the payment | Served | tested |
+| E7 | Self's registry cannot be reached | 503, also for somebody who pays | tested |
+| E8 | Another body on the paid call | 403 | tested |
+| E9 | Somebody steals a signature we just checked and pays with it | **Works once, within five minutes.** The thief pays for one answer in your name | known limit |
 
 ## Payment
 

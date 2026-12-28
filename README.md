@@ -9,6 +9,11 @@ one rule:
 - **A contract** any app on Celo can call. No owner, no fee, holds no money.
 - **A gate** for x402 sellers. Each person gets a few free answers, then your normal x402 price applies.
 
+It comes out of [Bhav](https://github.com/nikhil-pn/bhav), our price service for agents, which won first place in the
+Agent Vault track of Celo's [Agents Open for Business](https://www.loops.house/agents-open-for-business/winners) in
+December 2026. Bhav had this limit written by hand. Both winners of the Self Agent ID track wrote their own too, so we
+took ours out for everybody.
+
 On 28 December 2026 there were 309 live Self agents on Celo and 152 people behind them. 227 of the agents belong to
 somebody who runs more than one; a limit of one agent per person turns all of those away.
 Check it yourself: `npm ci && node scripts/census.ts 86508731`.
@@ -42,7 +47,7 @@ You can also call the contract yourself: `meter.take(msg.sender, action, limit, 
 It isn't on npm yet. Install it from the release:
 
 ```bash
-npm i https://github.com/nikhil-pn/humanmeter/releases/download/v0.3.0/humanmeter-0.3.0.tgz @selfxyz/agent-sdk
+npm i https://github.com/nikhil-pn/humanmeter/releases/download/v0.4.0/humanmeter-0.4.0.tgz @selfxyz/agent-sdk
 ```
 
 ```ts
@@ -72,7 +77,11 @@ A complete Next.js app: [`examples/nextjs`](examples/nextjs/app/api/thing/route.
 |---|---|
 | `SqliteStore` | one machine. Needs Node 22.13 or newer |
 | `RedisStore` | many machines, or serverless. Works with ioredis, node-redis and Upstash |
+| `DurableObjectStore` | Cloudflare Workers: `import { DurableObjectStore, UseCounter } from 'humanmeter/cloudflare'` |
 | `MemoryStore` | tests. A restart forgets the counts |
+
+On Workers, export `UseCounter` from your Worker, bind it as a Durable Object (`new_sqlite_classes`) and pass the binding:
+`new DurableObjectStore(env.USES)`. A count in Workers KV isn't exact, because two requests can read the same number.
 
 `POST` works too: Self signs the body, so a changed body is refused. In Express, keep the raw body with
 `express.json({ verify: (req, _res, buf) => { req.rawBody = buf; } })`.
@@ -134,7 +143,7 @@ What we attacked, what held and what didn't: [docs/ATTACKS.md](docs/ATTACKS.md).
 | Agent 212, same person, same day | [refused with `LimitReached`](https://celoscan.io/tx/0xc9b1d3410bf218a87c65007c1db15b4be7fbfd51c0441b9cb3623567e82dacc1) |
 | Agent 212 pays one cent over x402 | [settled](https://celoscan.io/tx/0xc10cab606ce7e5e5c2b67bca46c3bd2bc6398d4b45d3b5b2ee47cf167619cf88) |
 
-All of these are our own agents. You can check any agent at [humanmeter.vercel.app](https://humanmeter.vercel.app).
+All of these are our own agents. You can check any agent at [humanmeter.exprmnts.fun](https://humanmeter.exprmnts.fun).
 <!-- /deployment -->
 
 Self's registry: `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`. Re-check everything from public data:
@@ -148,8 +157,7 @@ VetGate counts on its own server, and Purser and Sidecoo renew a limit every day
 rule made for their own product. We looked for a contract that any app can share with its own limit and period, and
 didn't find one, so we wrote it.
 
-Parts of this repo come from [Bhav](https://github.com/nikhil-pn/bhav), our own price service, which won first place in
-the Agent Vault track of Celo's Agents Open for Business. That's why some code here is older than this repo.
+Parts of this repo come from Bhav, so some code here is older than this repo.
 
 ## Tests
 

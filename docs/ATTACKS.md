@@ -23,6 +23,7 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 | A9 | Call `/v1/thing/` or `/V1/Thing` instead of `/v1/thing` | Same count: the counter has its own name, not the path | tested. Our first draft had this bug |
 | A10 | Two servers on one Redis, 200 calls at once, 50 left | Exactly 50 are free | tested on a real Redis |
 | A11 | A Redis clock that differs from the seller's | A count is deleted a day after its window ends, so a small difference can't reset it early | tested |
+| A12 | Cloudflare Workers with Durable Objects, 200 calls at once, 50 left | Exactly 50 are free | tested in workerd |
 
 ## Identity
 
@@ -82,6 +83,7 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 | D6 | The app fails after `take` | The use comes back with the transaction | tested |
 | D7 | Self upgrades its registry | Calls fail, nobody passes. A daily CI job runs the fork test on the newest block | tested daily |
 | D8 | A router or forwarder calls the app for an agent | Refused: the caller is the router, and no person stands behind it | tested |
+| D9 | Self's registry reports address 0 as its own provider, and 0 for an agent | **The provider check would pass.** The registry reports a real address today, and an agent still needs a human proof and a person number. The next version will refuse 0. Found by [boowenchen](https://github.com/boowenchen/sidecoo-celo-verify402/issues/2#issuecomment-8158703761) of Sidecoo | known, not in the live contract |
 
 ## Privacy
 

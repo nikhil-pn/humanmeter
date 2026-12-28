@@ -1,6 +1,6 @@
 {
   "name": "humanmeter",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A free allowance per person, not per agent, in front of x402 sellers. Uses Self Agent ID on Celo.",
   "keywords": [
     "x402",
@@ -10,6 +10,7 @@
     "free-trial",
     "sybil",
     "nextjs",
+    "cloudflare-workers",
     "express"
   ],
   "license": "MIT",
@@ -17,7 +18,7 @@
     "type": "git",
     "url": "git+https://github.com/nikhil-pn/humanmeter.git"
   },
-  "homepage": "https://humanmeter.vercel.app",
+  "homepage": "https://humanmeter.exprmnts.fun",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -39,6 +40,10 @@
       "types": "./dist/stores/sqlite.d.ts",
       "default": "./dist/stores/sqlite.js"
     },
+    "./cloudflare": {
+      "types": "./dist/stores/cloudflare.d.ts",
+      "default": "./dist/stores/cloudflare.js"
+    },
     "./PerPerson.sol": "./contracts/src/PerPerson.sol"
   },
   "scripts": {
@@ -53,6 +58,9 @@
     "@types/express": ">=5"
   },
   "peerDependenciesMeta": {
+    "@selfxyz/agent-sdk": {
+      "optional": true
+    },
     "@types/express": {
       "optional": true
     }
@@ -69,6 +77,7 @@
     "esbuild": "^0.28.2",
     "ethers": "6.18.0",
     "express": "5.3.0",
+    "miniflare": "^4.20260730.0",
     "typescript": "7.1.2",
     "viem": "2.58.15"
   }

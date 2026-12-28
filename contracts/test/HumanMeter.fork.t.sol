@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {HumanMeter} from "../src/HumanMeter.sol";
 import {Guestbook} from "../src/Guestbook.sol";
+import {Reviews} from "./PerPerson.t.sol";
 
 /// @notice Runs against the live Self Agent ID registry on a fork of Celo mainnet, pinned to one block. The three
 ///         agents are real: 211 and 212 belong to one person, 248 to another.
@@ -50,6 +51,21 @@ contract HumanMeterForkTest is Test {
 
         vm.prank(AGENT_248);
         book.sign("another person");
+    }
+
+    /// An app that inherits PerPerson, on the same meter.
+    function test_perPersonAppAcrossRealAgents() public {
+        Reviews app = new Reviews(address(meter));
+        address shop = makeAddr("shop");
+        vm.prank(AGENT_211);
+        app.review(shop, 5);
+        assertFalse(app.canReview(AGENT_212, shop));
+        assertTrue(app.canReview(AGENT_248, shop));
+        vm.prank(AGENT_212);
+        vm.expectRevert(
+            abi.encodeWithSelector(HumanMeter.LimitReached.selector, (block.timestamp / 1 days + 1) * 1 days)
+        );
+        app.review(shop, 1);
     }
 
     function test_unregisteredAddressIsRefused() public {

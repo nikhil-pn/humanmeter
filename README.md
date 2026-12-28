@@ -106,7 +106,7 @@ Self's registry: `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`. Re-check everythi
 
 The idea isn't new. World's AgentKit counted free uses per human for World ID. On Celo,
 [`nonce-promo`](https://www.npmjs.com/package/nonce-promo) counts offers per person through Nonce's hosted service,
-Clear402 and VetGate count on their own servers, and Purser and Sidecoo renew a limit every day on chain, each with a
+VetGate counts on its own server, and Purser and Sidecoo renew a limit every day on chain, each with a
 rule made for their own product. We looked for a contract that any app can share with its own limit and period, and
 didn't find one, so we wrote it.
 

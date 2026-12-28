@@ -100,6 +100,7 @@
     </div>
     <p class="replay"><button type="button" class="link" id="replay">Read both results from Celo</button> <span id="replay-out" aria-live="polite"></span></p>
     <p class="intro">The gate works the same way for paid APIs. With its free uses gone, agent 212 <a href="https://celoscan.io/tx/0xc10cab606ce7e5e5c2b67bca46c3bd2bc6398d4b45d3b5b2ee47cf167619cf88">paid one cent over x402</a> and got its answer, using the published x402 buyer without changes.</p>
+    <p class="intro">Our price service, <a href="https://github.com/nikhil-pn/bhav">Bhav</a>, had this limit written by hand when it won first place in the Agent Vault track of Celo's Agents Open for Business. Its live grocery prices now run on HumanMeter: <code>curl -i "https://devbox.tail84790b.ts.net:8443/v1/prices?q=eggs%2030"</code> shows the price and the free offer.</p>
   </section>
 
   <section class="wrap" id="use" aria-labelledby="use-title">
@@ -107,29 +108,32 @@
     <div class="ways">
       <div>
         <h3>In a contract</h3>
-        <p>One call. You choose the action's name, the limit and the period.</p>
-<pre tabindex="0"><code>IHumanMeter constant meter =
-  IHumanMeter(0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf);
-
-function claim() external {
+        <p>Copy one file, <a href="https://github.com/nikhil-pn/humanmeter/blob/main/contracts/src/PerPerson.sol"><code>PerPerson.sol</code></a>, and add a word to your function.</p>
+<pre tabindex="0"><code>contract Shop is PerPerson(
+  0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf
+) {
   // reverts if this person claimed today,
   // with any of their agents
-  meter.take(msg.sender, "claim", 1, 1 days);
-  // your code
+  function claim() external
+    perPerson("claim", 1, 1 days)
+  {
+    // your code
+  }
 }</code></pre>
-        <p>The contract has no owner and no fee, and it never holds money. Always pass <code>msg.sender</code>, never an address the user typed in.</p>
+        <p>You choose the name, the limit and the period. HumanMeter has no owner and no fee, and it never holds money.</p>
       </div>
       <div>
         <h3>In front of an x402 API</h3>
-        <p>One wrapper around the payment middleware you already have.</p>
-<pre tabindex="0"><code>app.get('/v1/thing',
-  perHuman(gate, 'thing',
-    paymentMiddleware(routes, server)),
-  handler);
+        <p>One wrapper around the payment code you already have, in Express or Next.js.</p>
+<pre tabindex="0"><code>// Next.js: the free answer, then the paid one
+export const GET = perHumanFetch(
+  gate, 'thing',
+  handler,
+  withX402(handler, price, server));
 
 // 3 free per person per day,
 // then your normal x402 price</code></pre>
-        <p>Express and <code>GET</code> routes for now, and not on npm yet. If Self's registry is down nobody gets a free use, but paying still works.</p>
+        <p>Counts live in SQLite or Redis. If Self's registry or your store is down nobody gets a free use, but paying still works. It isn't on npm yet; the setup guide has the install line.</p>
       </div>
     </div>
     <p class="actions"><a class="button" href="https://github.com/nikhil-pn/humanmeter#readme">Read the setup guide</a> <a class="quiet dark" href="https://sourcify.dev/#/lookup/0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf">Verified contract source</a></p>

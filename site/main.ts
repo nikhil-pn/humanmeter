@@ -1,5 +1,5 @@
 // The page has no server: it reads Celo from the visitor's browser, with the same census code as the repo.
-import { BaseError, ContractFunctionRevertedError, createPublicClient, http, isAddress, parseAbi, stringToHex } from 'viem';
+import { BaseError, ContractFunctionRevertedError, createPublicClient, http, isAddress, parseAbi, stringToHex, toFunctionSelector } from 'viem';
 import { celo } from 'viem/chains';
 import { census } from '../scripts/census.ts';
 
@@ -70,6 +70,30 @@ recount.addEventListener('click', async () => {
   recount.disabled = false;
 });
 
+// ---- the proof: receipts stay for ever; the reason needs a node that still has the state of that block
+const ACCEPTED = '0xb81ed4cfcd02bebfc81d100837abb8032848e26576ee2ffbbd62afca68c790e2';
+const REFUSED = '0xc9b1d3410bf218a87c65007c1db15b4be7fbfd51c0441b9cb3623567e82dacc1';
+const replay = $<HTMLButtonElement>('#replay');
+replay.addEventListener('click', async () => {
+  replay.disabled = true;
+  const out = $('#replay-out');
+  out.textContent = 'Reading…';
+  try {
+    const [yes, no, tx] = await Promise.all([
+      client.getTransactionReceipt({ hash: ACCEPTED }), client.getTransactionReceipt({ hash: REFUSED }), client.getTransaction({ hash: REFUSED })]);
+    const reason = await client
+      .call({ account: tx.from, to: tx.to!, data: tx.input, blockNumber: tx.blockNumber! })
+      .then(() => '', (e) => {
+        const raw = e instanceof BaseError ? (e.walk((x) => typeof (x as { data?: unknown }).data === 'string') as { data?: string } | null)?.data : '';
+        return raw?.startsWith(toFunctionSelector('LimitReached(uint256)')) ? ' (LimitReached)' : '';
+      });
+    out.textContent = `Agent 211: ${yes.status}, block ${yes.blockNumber}. Agent 212: ${no.status}${reason}, block ${no.blockNumber}.`;
+  } catch {
+    out.textContent = "Couldn't reach Celo. Try again in a moment.";
+  }
+  replay.disabled = false;
+});
+
 // ---- check an agent
 const why: Record<string, string> = {
   NotHumanBacked: "No: this address isn't a Self agent with a person behind it, so HumanMeter refuses it.",
@@ -93,7 +117,7 @@ async function check(agent: `0x${string}`) {
     });
     line(left > 0 ? 'Yes, it may sign today.' : 'No: the person behind this agent has already signed today.', left > 0 ? '' : 'bad');
     if (before && before.agent !== agent)
-      line(before.person === person ? 'Same person as the agent you checked before.' : 'A different person from the agent you checked before.');
+      line(before.person === person ? `Same person as the agent you checked before${left > 0 ? ', so they share this one note: once either signs, the other is refused' : ''}.` : 'A different person from the agent you checked before.');
     before = { agent, person };
   } catch (e) {
     const revert = e instanceof BaseError ? e.walk((x) => x instanceof ContractFunctionRevertedError) : undefined;

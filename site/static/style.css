@@ -84,6 +84,8 @@ form label { font-weight: 650; }
 .pair h3::before { content: ''; display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .5em; background: #2F8F63; }
 .pair .no h3::before { background: var(--red); border-radius: 2px; }
 
+.replay { margin-bottom: 1.4rem; color: var(--soft); }
+
 .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; margin-top: 1.8rem; }
 .ways > div { min-width: 0; }
 .ways p { color: var(--soft); margin-top: .4rem; }

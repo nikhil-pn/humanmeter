@@ -2,6 +2,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch: # same as the daily run
   schedule:
     - cron: '23 4 * * *' # daily, against the newest block: tells us when Self upgrades its registry
 permissions:
@@ -25,4 +26,4 @@ jobs:
       - run: forge fmt --check
       - run: forge test -vv || forge test -vv # one retry: the fork test uses a public node
         env:
-          FORK_BLOCK: ${{ github.event_name == 'schedule' && '0' || '84662935' }}
+          FORK_BLOCK: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '0' || '84662935' }}

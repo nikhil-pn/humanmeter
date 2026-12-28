@@ -20,10 +20,19 @@ contract HumanMeterForkTest is Test {
         string memory rpc = vm.envOr("CELO_RPC_URL", string("https://forno.celo.org"));
         uint256 atBlock = vm.envOr("FORK_BLOCK", uint256(84_662_935));
         // FORK_BLOCK=0 runs on the newest block: the daily CI job uses it to notice when Self upgrades the registry.
-        if (atBlock == 0) vm.createSelectFork(rpc);
-        else vm.createSelectFork(rpc, atBlock);
-        meter = new HumanMeter(REGISTRY);
-        book = new Guestbook(meter);
+        // There it tests the contracts we deployed, on the next day, when nobody has signed yet.
+        if (atBlock == 0) {
+            vm.createSelectFork(rpc);
+            vm.warp(block.timestamp + 1 days);
+            book = Guestbook(0xBFD5Cb68894381f453E90c7215ffbfbbcE2ab1c7);
+            meter = book.meter();
+            assertEq(address(meter), 0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf);
+            assertEq(address(meter.registry()), REGISTRY);
+        } else {
+            vm.createSelectFork(rpc, atBlock);
+            meter = new HumanMeter(REGISTRY);
+            book = new Guestbook(meter);
+        }
     }
 
     function test_oneNotePerPersonAcrossRealAgents() public {

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { refusal } from './gate.ts';
 import type { Gate } from './gate.ts';
 
 /**
@@ -41,6 +42,7 @@ export function perHuman(gate: Gate, action: string, x402: RequestHandler): Requ
 
       res.setHeader('x-free-terms', gate.terms);
       res.setHeader('x-free-reason', decision.reason);
+      if (decision.kind === 'refuse') return void res.status(refusal(decision.reason)).json({ error: decision.reason, terms: gate.terms });
       return await x402(req, res, (err?: unknown) => {
         if (err) return next(err);
         // x402 lets a request through when its route table has no price for it. Say so instead of giving it away.

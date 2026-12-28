@@ -18,6 +18,7 @@ for (const [name, make] of [['memory', () => new MemoryStore()], ['sqlite', () =
     const s = make();
     assert.deepEqual([await s.take('a', 2, 100), await s.take('a', 2, 100), await s.take('a', 2, 100)], [1, 2, null]);
     assert.equal(await s.take('b', 2, 100), 1);
+    assert.deepEqual([await s.used('a'), await s.used('b'), await s.used('c')], [2, 1, 0]);
   });
   test(`${name}: a use given back can be taken again, and never goes below zero`, async () => {
     const s = make();

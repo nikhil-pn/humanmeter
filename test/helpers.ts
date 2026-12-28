@@ -39,6 +39,7 @@ export async function sign(key: string, url: string, method = 'GET', body?: stri
 
 interface SellerOptions {
   free?: number;
+  peopleOnly?: boolean;
   store?: Store;
   verifier?: IdentityVerifier;
   identityTimeoutMs?: number;
@@ -63,6 +64,7 @@ export async function startSeller(o: SellerOptions = {}) {
     salt: 'test-salt-16-characters',
     free: o.free ?? 3,
     windowSeconds: 86400,
+    peopleOnly: o.peopleOnly,
     identityTimeoutMs: o.identityTimeoutMs,
     storeTimeoutMs: o.storeTimeoutMs,
     now: o.now,

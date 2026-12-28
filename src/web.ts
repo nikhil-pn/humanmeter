@@ -1,3 +1,4 @@
+import { refusal } from './gate.ts';
 import type { Gate } from './gate.ts';
 
 type Handler<R extends Request, C extends unknown[]> = (req: R, ...rest: C) => Response | Promise<Response>;
@@ -25,8 +26,12 @@ export function perHumanFetch<R extends Request, C extends unknown[]>(
       body: () => (req.body ? req.clone().text() : ''),
     });
 
-    if (decision.kind === 'pay')
-      return withHeaders(await paid(req, ...rest), { 'x-free-terms': gate.terms, 'x-free-reason': decision.reason });
+    if (decision.kind !== 'free') {
+      const res = decision.kind === 'pay'
+        ? await paid(req, ...rest)
+        : Response.json({ error: decision.reason, terms: gate.terms }, { status: refusal(decision.reason) });
+      return withHeaders(res, { 'x-free-terms': gate.terms, 'x-free-reason': decision.reason });
+    }
 
     try {
       const res = await free(req, ...rest);

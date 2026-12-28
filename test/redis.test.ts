@@ -17,6 +17,7 @@ test('redis: counts up to the limit, then null', { skip }, async () => {
   const s = store();
   assert.deepEqual([await s.take('a', 2, later), await s.take('a', 2, later), await s.take('a', 2, later)], [1, 2, null]);
   assert.equal(await s.take('b', 2, later), 1);
+  assert.deepEqual([await s.used('a'), await s.used('b'), await s.used('never')], [2, 1, 0]);
 });
 
 test('redis: a use given back can be taken again, and never goes below zero', { skip }, async () => {

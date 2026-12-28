@@ -9,6 +9,8 @@ return used + 1`;
 const GIVE_BACK = `if tonumber(redis.call('GET', KEYS[1]) or '0') > 0 then redis.call('DECR', KEYS[1]) end
 return 0`;
 
+const USED = "return tonumber(redis.call('GET', KEYS[1]) or '0')";
+
 /** Redis deletes a count this long after its window, so a clock that differs a little can't reset it early. */
 const SLACK_SECONDS = 86_400;
 
@@ -40,5 +42,9 @@ export class RedisStore implements Store {
 
   async giveBack(key: string): Promise<void> {
     await this.#eval(GIVE_BACK, [this.#prefix + key], []);
+  }
+
+  async used(key: string): Promise<number> {
+    return Number(await this.#eval(USED, [this.#prefix + key], []));
   }
 }

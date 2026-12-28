@@ -150,8 +150,8 @@ test('B11 registry unreachable: nobody gets a free use, and paying still works',
 });
 
 test('B12 the store is down or stuck: nobody gets a free use, and paying still works', async () => {
-  const broken = { take: async () => { throw new Error('down'); }, giveBack: async () => {} };
-  const stuck = { take: () => new Promise<never>(() => {}), giveBack: async () => {} };
+  const broken = { take: async () => { throw new Error('down'); }, giveBack: async () => {}, used: async () => 0 };
+  const stuck = { take: () => new Promise<never>(() => {}), giveBack: async () => {}, used: async () => 0 };
   for (const store of [broken, stuck]) {
     const s = await seller({ store, storeTimeoutMs: 200 });
     const key = newAgent(newPerson());

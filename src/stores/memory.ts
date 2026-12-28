@@ -17,6 +17,10 @@ export class MemoryStore implements Store {
     if (row && row.used > 0) row.used -= 1;
   }
 
+  async used(key: string): Promise<number> {
+    return this.#uses.get(key)?.used ?? 0;
+  }
+
   /** Deletes counts whose window is over. Call it now and then, for example once an hour. */
   sweep(nowSeconds: number): void {
     for (const [key, row] of this.#uses) if (row.expiresAt <= nowSeconds) this.#uses.delete(key);

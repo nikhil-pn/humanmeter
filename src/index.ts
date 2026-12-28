@@ -4,4 +4,4 @@ export { perHumanFetch } from './web.ts';
 export { MemoryStore } from './stores/memory.ts';
 export { RedisStore } from './stores/redis.ts';
 export type { RedisEval } from './stores/redis.ts';
-export type { Decision, GateOptions, GateRequest, IdentityVerifier, PayReason, Store } from './types.ts';
+export type { Decision, GateOptions, GateRequest, IdentityVerifier, PayReason, RefuseReason, Store } from './types.ts';

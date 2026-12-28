@@ -1,5 +1,7 @@
+// Runs anywhere. `humanmeter/express` and `humanmeter/sqlite` are separate, so a Next.js app loads neither.
 export { Gate } from './gate.ts';
-export { perHuman } from './express.ts';
+export { perHumanFetch } from './web.ts';
 export { MemoryStore } from './stores/memory.ts';
-export { SqliteStore } from './stores/sqlite.ts';
+export { RedisStore } from './stores/redis.ts';
+export type { RedisEval } from './stores/redis.ts';
 export type { Decision, GateOptions, GateRequest, IdentityVerifier, PayReason, Store } from './types.ts';

@@ -35,9 +35,10 @@ export class Gate {
     const timestamp = r.header('x-self-agent-timestamp');
     if (!signature || !timestamp) return { kind: 'pay', reason: 'no-identity' };
 
+    const body = await r.body?.();
     let agent;
     try {
-      const check = this.#o.verifier.verify({ signature, timestamp, method: r.method, url: r.url });
+      const check = this.#o.verifier.verify({ signature, timestamp, method: r.method, url: r.url, body });
       agent = await within(this.#o.identityTimeoutMs ?? 5000, check);
     } catch {
       return { kind: 'pay', reason: 'identity-unavailable' };
@@ -53,7 +54,12 @@ export class Gate {
       .update(JSON.stringify([salt, r.action, windowSeconds, window, agent.nullifier.toString()]))
       .digest('hex');
 
-    const used = await store.take(key, free, expiresAt);
+    let used;
+    try {
+      used = await within(this.#o.storeTimeoutMs ?? 2000, store.take(key, free, expiresAt));
+    } catch {
+      return { kind: 'pay', reason: 'store-unavailable' };
+    }
     if (used === null) return { kind: 'pay', reason: 'none-left' };
     return { kind: 'free', left: Math.max(0, free - used), giveBack: () => store.giveBack(key) };
   }

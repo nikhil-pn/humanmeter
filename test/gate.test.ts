@@ -9,7 +9,8 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { x402Client, x402HTTPClient } from '@x402/fetch';
 import { ExactEvmScheme } from '@x402/evm/exact/client';
 import { SelfAgent } from '@selfxyz/agent-sdk';
-import { Gate, MemoryStore, SqliteStore } from '../src/index.ts';
+import { Gate, MemoryStore } from '../src/index.ts';
+import { SqliteStore } from '../src/stores/sqlite.ts';
 import { newAgent, newPerson, registry, sign, startSeller, verifierWith } from './helpers.ts';
 
 const closers: (() => void)[] = [() => registry.close()];
@@ -146,6 +147,18 @@ test('B11 registry unreachable: nobody gets a free use, and paying still works',
   const refused = await call(key, s.url);
   assert.deepEqual(reason(refused), [402, 'identity-unavailable']);
   assert.equal((await fetch(s.url, { headers: await payment(refused, key) })).status, 200);
+});
+
+test('B12 the store is down or stuck: nobody gets a free use, and paying still works', async () => {
+  const broken = { take: async () => { throw new Error('down'); }, giveBack: async () => {} };
+  const stuck = { take: () => new Promise<never>(() => {}), giveBack: async () => {} };
+  for (const store of [broken, stuck]) {
+    const s = await seller({ store, storeTimeoutMs: 200 });
+    const key = newAgent(newPerson());
+    const refused = await call(key, s.url);
+    assert.deepEqual(reason(refused), [402, 'store-unavailable']);
+    assert.equal((await fetch(s.url, { headers: await payment(refused, key) })).status, 200);
+  }
 });
 
 // ── Payment ─────────────────────────────────────────────────────────────────

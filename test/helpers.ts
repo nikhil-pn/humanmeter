@@ -31,10 +31,10 @@ export function newAgent(person?: number, flags: Record<string, unknown> = {}): 
 export const verifierWith = (sybilLimit: number, rpc = registry.url) =>
   SelfAgentVerifier.create().network('mainnet').rpc(rpc).sybilLimit(sybilLimit).build();
 
-/** Identity headers for one GET, made by Self's own client code. */
-export async function sign(key: string, url: string): Promise<Record<string, string>> {
+/** Identity headers for one request, made by Self's own client code. */
+export async function sign(key: string, url: string, method = 'GET', body?: string): Promise<Record<string, string>> {
   await new Promise((r) => setTimeout(r, 2)); // the timestamp is in ms: two signatures in one ms would be identical
-  return { ...(await new SelfAgent({ privateKey: key, network: 'mainnet' }).signRequest('GET', url)) };
+  return { ...(await new SelfAgent({ privateKey: key, network: 'mainnet' }).signRequest(method, url, body)) };
 }
 
 interface SellerOptions {
@@ -42,6 +42,7 @@ interface SellerOptions {
   store?: Store;
   verifier?: IdentityVerifier;
   identityTimeoutMs?: number;
+  storeTimeoutMs?: number;
   now?: () => number;
   handler?: RequestHandler;
 }
@@ -63,6 +64,7 @@ export async function startSeller(o: SellerOptions = {}) {
     free: o.free ?? 3,
     windowSeconds: 86400,
     identityTimeoutMs: o.identityTimeoutMs,
+    storeTimeoutMs: o.storeTimeoutMs,
     now: o.now,
   });
   let served = 0;

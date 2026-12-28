@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {Test} from "forge-std/Test.sol";
+import {HumanMeter} from "../src/HumanMeter.sol";
+import {Guestbook} from "../src/Guestbook.sol";
+
+/// @notice Runs against the live Self Agent ID registry on a fork of Celo mainnet, pinned to one block. The three
+///         agents are real: 211 and 212 belong to one person, 248 to another.
+contract HumanMeterForkTest is Test {
+    address constant REGISTRY = 0xaC3DF9ABf80d0F5c020C06B04Cced27763355944;
+    address constant AGENT_211 = 0x33A80697Ac038279ca8d70F4c2Cef82672683b9F;
+    address constant AGENT_212 = 0x964F176C16f484C4D035b3958a20F5F648897334;
+    address constant AGENT_248 = 0x65DeE53B64d8Ad506eD973a8A75f56e54cbc94D8;
+
+    HumanMeter meter;
+    Guestbook book;
+
+    function setUp() public {
+        vm.createSelectFork(vm.envOr("CELO_RPC_URL", string("https://forno.celo.org")), 84_662_935);
+        meter = new HumanMeter(REGISTRY);
+        book = new Guestbook(meter);
+    }
+
+    function test_oneNotePerPersonAcrossRealAgents() public {
+        assertEq(meter.personOf(AGENT_211), meter.personOf(AGENT_212));
+        assertTrue(meter.personOf(AGENT_211) != meter.personOf(AGENT_248));
+
+        vm.prank(AGENT_211);
+        book.sign("first agent");
+
+        vm.prank(AGENT_212);
+        vm.expectRevert(
+            abi.encodeWithSelector(HumanMeter.LimitReached.selector, (block.timestamp / 1 days + 1) * 1 days)
+        );
+        book.sign("second agent, same person");
+
+        vm.prank(AGENT_248);
+        book.sign("another person");
+    }
+
+    function test_unregisteredAddressIsRefused() public {
+        vm.prank(makeAddr("nobody"));
+        vm.expectRevert(HumanMeter.NotHumanBacked.selector);
+        book.sign("hello");
+    }
+
+    /// An expired proof stays "verified" in the registry; only the freshness check catches it.
+    function test_expiredProofIsRefused() public {
+        vm.warp(meter.registry().proofExpiresAt(248) + 1);
+        assertTrue(meter.registry().isVerifiedAgent(bytes32(uint256(uint160(AGENT_248)))));
+        vm.prank(AGENT_248);
+        vm.expectRevert(HumanMeter.StaleProof.selector);
+        book.sign("hello");
+    }
+}

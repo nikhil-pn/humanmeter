@@ -11,8 +11,8 @@ one rule:
 
 It comes out of [Bhav](https://github.com/nikhil-pn/bhav), our price service for agents, which won first place in the
 Agent Vault track of Celo's [Agents Open for Business](https://www.loops.house/agents-open-for-business/winners) in
-December 2026. Bhav had this limit written by hand. Both winners of the Self Agent ID track wrote their own too, so we
-took ours out for everybody.
+December 2026. Bhav won with this limit written by hand. Both winners of the Self Agent ID track wrote their own too, so
+we took ours out for everybody. Since 29 December Bhav's own free answers are [counted by HumanMeter](https://github.com/nikhil-pn/bhav/commit/ec988cd).
 
 On 28 December 2026 there were 309 live Self agents on Celo and 152 people behind them. 227 of the agents belong to
 somebody who runs more than one; a limit of one agent per person turns all of those away.
@@ -119,7 +119,7 @@ AGENT_PRIVATE_KEY=0x... node scripts/ask.ts http://localhost:3431/v1/census   # 
 ```
 
 The same seller can also serve the live prices of [Bhav](https://github.com/nikhil-pn/bhav), our own price service:
-`/v1/prices?q=eggs%2030` (set `PRICES_MODULE`). Bhav's own API still has this limit written by hand.
+`/v1/prices?q=eggs%2030` (set `PRICES_MODULE`). Bhav's own API uses only the count, because it checks Self itself.
 
 ## Limits
 

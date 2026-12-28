@@ -9,7 +9,8 @@ rule: one person, one allowance, however many agents they run.
 
 [Bhav](https://github.com/nikhil-pn/bhav), our price service for agents, won first place in the Agent Vault track of
 Celo's [Agents Open for Business](https://www.loops.house/agents-open-for-business/winners) (December 2026). Its limit per
-person was written by hand. HumanMeter is that part, taken out so that other sellers and contracts can use it.
+person was written by hand. HumanMeter is that part, taken out so that other sellers and contracts can use it. Since 29
+December 2026 Bhav's live API counts its free answers with it ([the change](https://github.com/nikhil-pn/bhav/commit/ec988cd)).
 
 ## Check the claims
 

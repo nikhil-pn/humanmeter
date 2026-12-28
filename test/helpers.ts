@@ -41,6 +41,7 @@ interface SellerOptions {
   free?: number;
   store?: Store;
   verifier?: IdentityVerifier;
+  identityTimeoutMs?: number;
   now?: () => number;
   handler?: RequestHandler;
 }
@@ -61,11 +62,13 @@ export async function startSeller(o: SellerOptions = {}) {
     salt: 'test-salt-16-characters',
     free: o.free ?? 3,
     windowSeconds: 86400,
+    identityTimeoutMs: o.identityTimeoutMs,
     now: o.now,
   });
   let served = 0;
   const handler: RequestHandler = o.handler ?? ((_req, res) => { served++; res.json({ ok: true }); });
   const app = express();
+  app.set('env', 'test'); // no stack traces in the test output
   app.get('/v1/thing', perHuman(gate, 'thing', x402), handler);
   app.get('/v1/dear', perHuman(gate, 'dear', x402), handler);
   app.get('/v1/unpriced', perHuman(gate, 'unpriced', x402), handler);

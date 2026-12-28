@@ -88,7 +88,15 @@ What we attacked, what held and what didn't: [docs/ATTACKS.md](docs/ATTACKS.md).
 ## On Celo mainnet
 
 <!-- deployment -->
-Not deployed yet.
+| | |
+|---|---|
+| HumanMeter | [`0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf`](https://celoscan.io/address/0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf), [source verified](https://sourcify.dev/#/lookup/0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf) |
+| Guestbook (example) | [`0xBFD5Cb68894381f453E90c7215ffbfbbcE2ab1c7`](https://celoscan.io/address/0xBFD5Cb68894381f453E90c7215ffbfbbcE2ab1c7), [source verified](https://sourcify.dev/#/lookup/0xBFD5Cb68894381f453E90c7215ffbfbbcE2ab1c7) |
+| Agent 211 signs the guestbook | [accepted](https://celoscan.io/tx/0xb81ed4cfcd02bebfc81d100837abb8032848e26576ee2ffbbd62afca68c790e2) |
+| Agent 212, same person, same day | [refused with `LimitReached`](https://celoscan.io/tx/0xc9b1d3410bf218a87c65007c1db15b4be7fbfd51c0441b9cb3623567e82dacc1) |
+| Agent 212 pays one cent over x402 | [settled](https://celoscan.io/tx/0xc10cab606ce7e5e5c2b67bca46c3bd2bc6398d4b45d3b5b2ee47cf167619cf88) |
+
+All of these are our own agents. You can check any agent at [humanmeter.exprmnts.fun](https://humanmeter.exprmnts.fun).
 <!-- /deployment -->
 
 Self's registry: `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`. Re-check everything from public data:

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HumanMeter: count uses per person, not per agent</title>
+<meta name="description" content="A contract on Celo and a gate for x402 sellers. Both count uses per person with Self Agent ID, however many agents that person runs.">
+<meta name="theme-color" content="#12352B">
+<meta property="og:title" content="HumanMeter">
+<meta property="og:description" content="Count uses per person, not per agent. A contract on Celo and a gate for x402 sellers.">
+<meta property="og:image" content="https://humanmeter.exprmnts.fun/og.png">
+<meta property="og:url" content="https://humanmeter.exprmnts.fun">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/"><img src="/logo.svg" alt="" width="32" height="32">HumanMeter</a>
+    <nav>
+      <a href="#check">Check an agent</a>
+      <a href="#use">Use it</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/nikhil-pn/humanmeter">GitHub</a>
+    </nav>
+  </div>
+
+  <div class="wrap hero">
+    <div>
+      <h1>One person, one allowance, however many agents they run.</h1>
+      <p class="lead">HumanMeter counts uses per person with Self Agent ID on Celo. It's a contract any app can call, and a gate you put in front of an x402 API.</p>
+      <p class="actions"><a class="button" href="#use">Add it to your app</a> <a class="quiet" href="#proof">See it refuse an agent on mainnet</a></p>
+    </div>
+
+    <div class="sim" aria-labelledby="sim-title">
+      <p class="sim-title" id="sim-title">Try it: one person, three agents, three free uses</p>
+      <fieldset class="modes">
+        <legend class="sr">How the seller counts</legend>
+        <label><input type="radio" name="mode" value="agent"> <span>Count per agent</span></label>
+        <label><input type="radio" name="mode" value="person" checked> <span>Count per person</span></label>
+      </fieldset>
+      <div class="dial">
+        <svg viewBox="0 0 240 240" id="dial" aria-hidden="true"></svg>
+        <p class="dial-text" aria-live="polite"><b id="given">0</b><span id="given-label">free answers given</span></p>
+      </div>
+      <div class="agents">
+        <button type="button" data-agent="0">Agent A asks</button>
+        <button type="button" data-agent="1">Agent B asks</button>
+        <button type="button" data-agent="2">Agent C asks</button>
+      </div>
+      <p class="sim-note" id="sim-note" aria-live="polite">Press an agent. This is a simulation. The checks further down read the chain.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap count" aria-labelledby="count-title">
+    <h2 id="count-title">Half as many people as agents</h2>
+    <p class="intro">Self's registry on Celo gives every agent a number for the person behind it. We counted them.</p>
+    <dl class="numbers">
+      <div><dt>live Self agents on Celo</dt><dd id="n-agents">309</dd></div>
+      <div><dt>people behind them</dt><dd id="n-people">152</dd></div>
+      <div><dt>agents turned away if you allow one agent per person</dt><dd id="n-refused">227</dd></div>
+    </dl>
+    <p class="source"><span id="count-when">Counted at block 86508731, 28 December 2026.</span> <button type="button" class="link" id="recount">Count again now, in your browser</button></p>
+  </section>
+
+  <section class="wrap" id="check" aria-labelledby="check-title">
+    <h2 id="check-title">Check an agent</h2>
+    <p class="intro">Our example app, a guestbook, takes one note per person per day. Enter any agent's address to see whether HumanMeter would let it sign today. Reading is free and needs no wallet.</p>
+    <form id="check-form">
+      <label for="address">Agent address on Celo</label>
+      <div class="field">
+        <input id="address" name="address" autocomplete="off" spellcheck="false" placeholder="0x…" required>
+        <button class="button" type="submit">Check</button>
+      </div>
+      <p class="hint">Or try two of our own agents, both registered by one person:
+        <button type="button" class="link" data-try="0x33A80697Ac038279ca8d70F4c2Cef82672683b9F">agent 211</button>
+        <button type="button" class="link" data-try="0x964F176C16f484C4D035b3958a20F5F648897334">agent 212</button></p>
+    </form>
+    <ul class="results" id="results" aria-live="polite"></ul>
+  </section>
+
+  <section class="wrap" id="proof" aria-labelledby="proof-title">
+    <h2 id="proof-title">What happened on mainnet</h2>
+    <p class="intro">On 28 December 2026 two agents of the same person tried to sign the guestbook on the same day. Both agents are ours.</p>
+    <div class="pair">
+      <article class="yes">
+        <h3>Agent 211 signed</h3>
+        <p>First use of the day for this person. It cost 209,113 gas, paid in USDC.</p>
+        <a href="https://celoscan.io/tx/0xb81ed4cfcd02bebfc81d100837abb8032848e26576ee2ffbbd62afca68c790e2">Open the transaction</a>
+      </article>
+      <article class="no">
+        <h3>Agent 212 was refused</h3>
+        <p>A different address, the same person. The contract reverted with <code>LimitReached</code>.</p>
+        <a href="https://celoscan.io/tx/0xc9b1d3410bf218a87c65007c1db15b4be7fbfd51c0441b9cb3623567e82dacc1">Open the transaction</a>
+      </article>
+    </div>
+    <p class="intro">The gate works the same way for paid APIs. With its free uses gone, agent 212 <a href="https://celoscan.io/tx/0xc10cab606ce7e5e5c2b67bca46c3bd2bc6398d4b45d3b5b2ee47cf167619cf88">paid one cent over x402</a> and got its answer, using the published x402 buyer without changes.</p>
+  </section>
+
+  <section class="wrap" id="use" aria-labelledby="use-title">
+    <h2 id="use-title">Add it to your app</h2>
+    <div class="ways">
+      <div>
+        <h3>In a contract</h3>
+        <p>One call. You choose the action's name, the limit and the period.</p>
+<pre tabindex="0"><code>IHumanMeter constant meter =
+  IHumanMeter(0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf);
+
+function claim() external {
+  // reverts if this person claimed today,
+  // with any of their agents
+  meter.take(msg.sender, "claim", 1, 1 days);
+  // your code
+}</code></pre>
+        <p>The contract has no owner and no fee, and it never holds money. Always pass <code>msg.sender</code>, never an address the user typed in.</p>
+      </div>
+      <div>
+        <h3>In front of an x402 API</h3>
+        <p>One wrapper around the payment middleware you already have.</p>
+<pre tabindex="0"><code>app.get('/v1/thing',
+  perHuman(gate, 'thing',
+    paymentMiddleware(routes, server)),
+  handler);
+
+// 3 free per person per day,
+// then your normal x402 price</code></pre>
+        <p>Express and <code>GET</code> routes for now, and not on npm yet. If Self's registry is down nobody gets a free use, but paying still works.</p>
+      </div>
+    </div>
+    <p class="actions"><a class="button" href="https://github.com/nikhil-pn/humanmeter#readme">Read the setup guide</a> <a class="quiet dark" href="https://sourcify.dev/#/lookup/0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf">Verified contract source</a></p>
+  </section>
+
+  <section class="wrap" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">What it can't do</h2>
+    <ul class="limits">
+      <li><b>It's new.</b> No app outside our team uses it yet, and nobody outside our team has reviewed the code.</li>
+      <li><b>Two identity documents may mean two allowances.</b> We haven't settled that with Self.</li>
+      <li><b>Days are UTC days.</b> Somebody can use one allowance before midnight and the next one right after.</li>
+      <li><b>It isn't a privacy tool.</b> Counts on chain are public, and so is the person number in Self's registry.</li>
+      <li><b>It depends on Self's registry,</b> which Self can upgrade.</li>
+    </ul>
+    <p class="intro">We wrote down every attack we tried, including the ones that still work: <a href="https://github.com/nikhil-pn/humanmeter/blob/main/docs/ATTACKS.md">the attack list</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p>Made by Nikhil P N (code) and Hina Hanan (product and design). Parts of the code come from <a href="https://github.com/nikhil-pn/bhav">Bhav</a>, our own price service.</p>
+    <p>MIT licence. The x402 gate also needs Self's SDK, which Self publishes under BUSL-1.1.</p>
+    <p class="addr">HumanMeter <a href="https://celoscan.io/address/0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf">0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf</a><br>
+    Guestbook <a href="https://celoscan.io/address/0xBFD5Cb68894381f453E90c7215ffbfbbcE2ab1c7">0xBFD5Cb68894381f453E90c7215ffbfbbcE2ab1c7</a></p>
+  </div>
+</footer>
+<script src="/main.js" defer></script>
+</body>
+</html>

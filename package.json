@@ -25,6 +25,7 @@
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",
     "@x402/fetch": "2.35.0",
+    "esbuild": "^0.28.2",
     "ethers": "6.18.0",
     "typescript": "7.1.2"
   }

@@ -18,7 +18,10 @@ echo "2. HumanMeter $meter reads Self's registry: $(ask "$meter" 'registry()(add
 [ "$(ask "$meter" 'registry()(address)')" = $REGISTRY ]
 echo "   source code on Sourcify: $(curl -sf "https://sourcify.dev/server/v2/contract/42220/$meter" | jq -r .match)"
 
-echo "3. The first agent was accepted, the second agent of the same person was refused (1 = accepted, 0 = refused):"
+echo "3. The first agent was accepted (true), the second agent of the same person was refused (false):"
 for tx in acceptedTx refusedTx; do echo "   $(cast receipt "$(get $tx)" status --rpc-url "$RPC")  $(get $tx)"; done
-echo "   reason for the refusal:"
-cast run "$(get refusedTx)" --quick --rpc-url "$RPC" 2>/dev/null | grep -m1 -o 'LimitReached([^)]*)' | sed 's/^/   /' || echo "   (this node keeps no old state; see the transaction on celoscan.io)"
+tx=$(cast tx "$(get refusedTx)" --json --rpc-url "$RPC")
+part() { echo "$tx" | jq -r ".$1"; }
+again=$(cast call "$(part to)" --data "$(part input)" --from "$(part from)" --block "$(cast to-dec "$(part blockNumber)")" --rpc-url "$RPC" 2>&1 || true)
+if [[ $again == *"${LIMIT_REACHED:=$(cast sig 'LimitReached(uint256)')}"* ]]; then echo "   reason: LimitReached"
+else echo "   reason: this node keeps no old state; see the transaction on celoscan.io"; fi

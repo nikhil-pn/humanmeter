@@ -6,7 +6,7 @@
 //
 // Writes the addresses to contracts/deployment.json. The key file has a line AGENT_PRIVATE_KEY=0x... ; KEY_NAME changes that name. Gas is paid in USDC (FEE_IN=celo for CELO).
 import { encodeAbiParameters, parseAbi } from 'viem';
-import { REGISTRY, YES, artifact, checkChain, feeCurrency, pub, record, run, wallet } from './common.mjs';
+import { REGISTRY, YES, artifact, checkChain, deployment, feeCurrency, pub, record, run, wallet } from './common.mjs';
 
 run(async () => {
   await checkChain();
@@ -29,5 +29,8 @@ run(async () => {
     record({ [name]: receipt.contractAddress, [`${name}Tx`]: hash });
     return receipt.contractAddress;
   };
-  await deploy('Guestbook', await deploy('HumanMeter', REGISTRY));
+  // Run again after a failure: what is already on the chain is kept.
+  const done = deployment();
+  const meter = done.HumanMeter ?? (await deploy('HumanMeter', REGISTRY));
+  if (!done.Guestbook) await deploy('Guestbook', meter);
 });

@@ -1,0 +1,120 @@
+# HumanMeter
+
+**Counts uses per person instead of per agent, with [Self Agent ID](https://docs.self.xyz) on Celo.**
+
+One person can run ten agents and take your free trial ten times. Self Agent ID can tell you those ten agents have
+one person behind them, but it doesn't count what that person has used. HumanMeter does. It comes in two parts with
+one rule:
+
+- **A contract** any app on Celo can call. No owner, no fee, holds no money.
+- **A gate** for x402 sellers. Each person gets a few free answers, then your normal x402 price applies.
+
+On 28 December 2026 there were 309 live Self agents on Celo and 152 people behind them. 227 of the agents belong to
+somebody who runs more than one; a limit of one agent per person turns all of those away.
+Check it yourself: `npm ci && node scripts/census.ts 86508731`.
+
+## In a contract
+
+```solidity
+interface IHumanMeter {
+    function take(address agent, bytes32 action, uint32 limit, uint40 period) external returns (uint32 left);
+}
+
+function claim() external {
+    meter.take(msg.sender, "claim", 1, 1 days); // reverts when this person has claimed today, with any agent
+    // ...
+}
+```
+
+`action` is your own name for the thing you limit. `period` is in seconds, 0 means once and for all.
+"One review per person, per seller, per day" is `take(msg.sender, keccak256(abi.encode("review", seller)), 1, 1 days)`.
+
+> **Always pass the caller.** If your app passes an address the user typed in, anybody can spend somebody else's
+> allowance.
+
+`left(app, agent, action, limit, period)` tells you what is left without using anything.
+[`Guestbook.sol`](contracts/src/Guestbook.sol) is a complete example.
+
+## In front of an x402 seller
+
+```ts
+const gate = new Gate({
+  verifier: SelfAgentVerifier.create().network('mainnet').sybilLimit(10).build(), // 10, not 0: see below
+  store: new SqliteStore('uses.sqlite'),
+  salt: process.env.HUMANMETER_SALT,
+  free: 3,
+  windowSeconds: 86400,
+});
+
+app.get('/v1/thing', perHuman(gate, 'thing', paymentMiddleware(routes, resourceServer)), handler);
+```
+
+| Who calls | What they get |
+|---|---|
+| No identity | 402 with your price, and `x-free-terms: 3 free per person per day with Self Agent ID` |
+| A person with free uses left, through any of their agents | Your answer, and `x-free-left` |
+| The same person with none left | 402, and a normal x402 buyer pays and gets the answer |
+| Anybody, while Self's registry is down | 402. Never free when we can't check |
+
+It works with the published x402 buyer, unchanged. That buyer sends its identity headers again when it pays, and Self's
+SDK refuses the repeated signature. The gate leaves paid calls to x402, so they go through.
+
+**Why `sybilLimit(10)`.** With `sybilLimit(0)`, Self's SDK 0.4.0 never reads the person number and reports 0 for
+everybody ([test](test/nullifier.test.ts)). Counting by that number gives all your users one shared allowance. The gate
+refuses number 0.
+
+[`seller/server.ts`](seller/server.ts) is a complete seller. Run it:
+
+```bash
+npm ci
+HUMANMETER_SALT=$(openssl rand -hex 24) node seller/server.ts        # Node 24 or newer
+curl -i localhost:3431/v1/census                                     # 402, with the offer
+AGENT_PRIVATE_KEY=0x... node scripts/ask.ts http://localhost:3431/v1/census   # your Self agent: free
+```
+
+The package isn't on npm yet. Today it covers `GET` routes in Express, with counts in memory or in SQLite.
+
+## Limits
+
+- Windows are fixed (days are UTC days), so a person can use up to twice the limit around midnight.
+- Somebody with two identity documents may get two allowances. We haven't settled that with Self.
+- Counts on chain are public, and so is the person number in Self's registry. This is not a privacy tool.
+- Only agents with an Ethereum-style address, not Ed25519 keys.
+- Everything depends on Self's registry, which Self can upgrade.
+- Nobody outside our team has reviewed the code.
+
+What we attacked, what held and what didn't: [docs/ATTACKS.md](docs/ATTACKS.md).
+
+## On Celo mainnet
+
+<!-- deployment -->
+Not deployed yet.
+<!-- /deployment -->
+
+Self's registry: `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`. Re-check everything from public data:
+`scripts/recheck.sh` (needs Foundry and jq, no keys).
+
+## Earlier work
+
+The idea isn't new. World's AgentKit counted free uses per human for World ID. On Celo,
+[`nonce-promo`](https://www.npmjs.com/package/nonce-promo) counts offers per person through Nonce's hosted service,
+Clear402 and VetGate count on their own servers, and Purser and Sidecoo renew a limit every day on chain, each with a
+rule made for their own product. We looked for a contract that any app can share with its own limit and period, and
+didn't find one, so we wrote it.
+
+Parts of this repo come from [Bhav](https://github.com/nikhil-pn/bhav), our own price service, which won first place in
+the Agent Vault track of Celo's Agents Open for Business. That's why some code here is older than this repo.
+
+## Tests
+
+```bash
+npm run check && npm test
+cd contracts && forge test -vv
+```
+
+## Licence
+
+Our code is MIT. The TypeScript gate needs Self's SDK, which Self publishes under BUSL-1.1. The contract has no such
+dependency.
+
+Made by Nikhil P N (code) and Hina Hanan (product and design).

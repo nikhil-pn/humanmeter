@@ -15,29 +15,42 @@ Check it yourself: `npm ci && node scripts/census.ts 86508731`.
 
 ## In a contract
 
-```solidity
-interface IHumanMeter {
-    function take(address agent, bytes32 action, uint32 limit, uint40 period) external returns (uint32 left);
-}
+Copy [`PerPerson.sol`](contracts/src/PerPerson.sol) into your project. It's one file with no imports.
 
-function claim() external {
-    meter.take(msg.sender, "claim", 1, 1 days); // reverts when this person has claimed today, with any agent
-    // ...
+```solidity
+contract Reviews is PerPerson(0x9a9148d05c35A49d467C17638b4FA3aeeC217CCf) {
+    // One review per person, per seller, per day, whichever agent they send from.
+    function review(address seller, uint8 stars) external perPerson(keccak256(abi.encode("review", seller)), 1, 1 days) {
+        // ...
+    }
 }
 ```
 
-`action` is your own name for the thing you limit. `period` is in seconds, 0 means once and for all.
-"One review per person, per seller, per day" is `take(msg.sender, keccak256(abi.encode("review", seller)), 1, 1 days)`.
+The three values are your own name for the thing you limit, how many uses, and the period in seconds (0 means once and
+for all). When a person has none left, the call reverts.
 
-> **Always pass the caller.** If your app passes an address the user typed in, anybody can spend somebody else's
-> allowance.
+You can also call the contract yourself: `meter.take(msg.sender, action, limit, period)`.
+
+> **Then always pass the caller.** If your app passes an address the user typed in, anybody can spend somebody else's
+> allowance. `PerPerson` can't make that mistake.
 
 `left(app, agent, action, limit, period)` tells you what is left without using anything.
 [`Guestbook.sol`](contracts/src/Guestbook.sol) is a complete example.
 
 ## In front of an x402 seller
 
+It isn't on npm yet. Install it from the release:
+
+```bash
+npm i https://github.com/nikhil-pn/humanmeter/releases/download/v0.2.0/humanmeter-0.2.0.tgz @selfxyz/agent-sdk
+```
+
 ```ts
+import { SelfAgentVerifier } from '@selfxyz/agent-sdk';
+import { Gate, perHumanFetch } from 'humanmeter';
+import { perHuman } from 'humanmeter/express';
+import { SqliteStore } from 'humanmeter/sqlite';
+
 const gate = new Gate({
   verifier: SelfAgentVerifier.create().network('mainnet').sybilLimit(10).build(), // 10, not 0: see below
   store: new SqliteStore('uses.sqlite'),
@@ -46,15 +59,28 @@ const gate = new Gate({
   windowSeconds: 86400,
 });
 
+// Express
 app.get('/v1/thing', perHuman(gate, 'thing', paymentMiddleware(routes, resourceServer)), handler);
+
+// Next.js route handlers, and anything else that takes a web Request: the free answer first, then the paid one
+export const GET = perHumanFetch(gate, 'thing', handler, withX402(handler, price, resourceServer));
 ```
+
+| Counts live in | Use it when |
+|---|---|
+| `SqliteStore` | one machine. Needs Node 22.13 or newer |
+| `RedisStore` | many machines, or serverless. Works with ioredis, node-redis and Upstash |
+| `MemoryStore` | tests. A restart forgets the counts |
+
+`POST` works too: Self signs the body, so a changed body is refused. In Express, keep the raw body with
+`express.json({ verify: (req, _res, buf) => { req.rawBody = buf; } })`.
 
 | Who calls | What they get |
 |---|---|
 | No identity | 402 with your price, and `x-free-terms: 3 free per person per day with Self Agent ID` |
 | A person with free uses left, through any of their agents | Your answer, and `x-free-left` |
 | The same person with none left | 402, and a normal x402 buyer pays and gets the answer |
-| Anybody, while Self's registry is down | 402. Never free when we can't check |
+| Anybody, while Self's registry or your store is down | 402. Never free when we can't check |
 
 It works with the published x402 buyer, unchanged. That buyer sends its identity headers again when it pays, and Self's
 SDK refuses the repeated signature. The gate leaves paid calls to x402, so they go through.
@@ -72,7 +98,8 @@ curl -i localhost:3431/v1/census                                     # 402, with
 AGENT_PRIVATE_KEY=0x... node scripts/ask.ts http://localhost:3431/v1/census   # your Self agent: free
 ```
 
-The package isn't on npm yet. Today it covers `GET` routes in Express, with counts in memory or in SQLite.
+The same seller also runs [Bhav](https://github.com/nikhil-pn/bhav), our own price service, on HumanMeter: `/v1/prices?q=eggs%2030`
+(set `PRICES_MODULE`). Bhav once had this limit written by hand.
 
 ## Limits
 
@@ -116,7 +143,8 @@ the Agent Vault track of Celo's Agents Open for Business. That's why some code h
 ## Tests
 
 ```bash
-npm run check && npm test
+npm run check && npm test       # REDIS_URL=redis://... runs the Redis tests too
+npm run test:package            # packs it, installs it in an empty project and uses it there
 cd contracts && forge test -vv
 ```
 

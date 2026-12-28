@@ -21,6 +21,8 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 | A7 | Hang up before the answer | The use stays spent | tested |
 | A8 | Register the agent again for a fresh count | Same person number, same count | tested with a mock registry |
 | A9 | Call `/v1/thing/` or `/V1/Thing` instead of `/v1/thing` | Same count: the counter has its own name, not the path | tested. Our first draft had this bug |
+| A10 | Two servers on one Redis, 200 calls at once, 50 left | Exactly 50 are free | tested on a real Redis |
+| A11 | A Redis clock that differs from the seller's | A count is deleted a day after its window ends, so a small difference can't reset it early | tested |
 
 ## Identity
 
@@ -37,6 +39,9 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 | B9 | A seller takes your signature and uses it at another seller with the same path | **Works once, within five minutes.** Self signs the path and query, not the host. The thief gets one free answer of yours | tested, known limit |
 | B10 | One person registers with two identity documents | **May get two counts** | not tested |
 | B11 | Self's registry cannot be reached | Nobody gets a free use, paying still works. The gate stops waiting after 5 seconds | tested. Our first draft waited for ever |
+| B12 | The store is down or never answers | Nobody gets a free use, paying still works. The gate stops waiting after 2 seconds | tested. Before, this was an error 500 |
+| B13 | A signed `POST` with another body | 402: the signature covers the exact body | tested, Express and web |
+| B14 | A seller forgets to keep the raw body in Express | An error 500 that says what to add, never a free answer | tested |
 
 ## Payment
 
@@ -57,11 +62,12 @@ cd contracts && forge test -vv     # contract: mock registry, fuzzing, and the l
 |---|---|---|---|
 | D1 | One app uses up a person's count in another app | Impossible: the app is always the caller | tested, fuzzed |
 | D2 | Somebody calls `take` directly with your agent's address | Burns a count in their own space only | tested, fuzzed |
-| D3 | **An app passes an address the user typed in, instead of `msg.sender`** | Anyone can spend your allowance in that app. The contract cannot see this mistake; the README warns about it | known limit |
+| D3 | **An app passes an address the user typed in, instead of `msg.sender`** | Anyone can spend your allowance in that app. The contract cannot see this mistake. Inherit `PerPerson`, which always counts the caller | known limit without `PerPerson`; tested with it |
 | D4 | The app changes the limit or the period | New limit: same count. New period: new count | tested |
 | D5 | Limit 0, the largest limit, the largest period | `BadLimit`; no overflow | tested, fuzzed |
 | D6 | The app fails after `take` | The use comes back with the transaction | tested |
 | D7 | Self upgrades its registry | Calls fail, nobody passes. A daily CI job runs the fork test on the newest block | tested daily |
+| D8 | A router or forwarder calls the app for an agent | Refused: the caller is the router, and no person stands behind it | tested |
 
 ## Privacy
 

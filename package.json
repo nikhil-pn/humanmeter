@@ -1,0 +1,31 @@
+{
+  "name": "humanmeter",
+  "version": "0.1.0",
+  "description": "Counts uses per person instead of per agent, with Self Agent ID on Celo",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@selfxyz/agent-sdk": "0.4.0",
+    "@x402/core": "2.35.0",
+    "@x402/evm": "2.35.0",
+    "@x402/express": "2.35.0",
+    "@x402/extensions": "2.35.0",
+    "express": "5.3.0",
+    "viem": "2.58.15"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@x402/fetch": "2.35.0",
+    "ethers": "6.18.0",
+    "typescript": "7.1.2"
+  }
+}

@@ -100,7 +100,7 @@
     </div>
     <p class="replay"><button type="button" class="link" id="replay">Read both results from Celo</button> <span id="replay-out" aria-live="polite"></span></p>
     <p class="intro">The gate works the same way for paid APIs. With its free uses gone, agent 212 <a href="https://celoscan.io/tx/0xc10cab606ce7e5e5c2b67bca46c3bd2bc6398d4b45d3b5b2ee47cf167619cf88">paid one cent over x402</a> and got its answer, using the published x402 buyer without changes.</p>
-    <p class="intro">Our price service, <a href="https://github.com/nikhil-pn/bhav">Bhav</a>, had this limit written by hand when it won first place in the Agent Vault track of Celo's Agents Open for Business. Its live grocery prices now run on HumanMeter: <code>curl -i "https://devbox.tail84790b.ts.net:8443/v1/prices?q=eggs%2030"</code> shows the price and the free offer.</p>
+    <p class="intro">Our price service, <a href="https://github.com/nikhil-pn/bhav">Bhav</a>, had this limit written by hand when it won first place in the Agent Vault track of Celo's Agents Open for Business. The same live grocery prices are now also served through HumanMeter: <code>curl -i "https://devbox.tail84790b.ts.net:8443/v1/prices?q=eggs%2030"</code> shows the price and the free offer.</p>
   </section>
 
   <section class="wrap" id="use" aria-labelledby="use-title">
@@ -124,7 +124,7 @@
       </div>
       <div>
         <h3>In front of an x402 API</h3>
-        <p>One wrapper around the payment code you already have, in Express or Next.js.</p>
+        <p>One wrapper around the payment code you already have, in Express or Next.js. It can also serve known people only, even when they pay.</p>
 <pre tabindex="0"><code>// Next.js: the free answer, then the paid one
 export const GET = perHumanFetch(
   gate, 'thing',

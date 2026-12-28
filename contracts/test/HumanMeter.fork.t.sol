@@ -17,7 +17,11 @@ contract HumanMeterForkTest is Test {
     Guestbook book;
 
     function setUp() public {
-        vm.createSelectFork(vm.envOr("CELO_RPC_URL", string("https://forno.celo.org")), 84_662_935);
+        string memory rpc = vm.envOr("CELO_RPC_URL", string("https://forno.celo.org"));
+        uint256 atBlock = vm.envOr("FORK_BLOCK", uint256(84_662_935));
+        // FORK_BLOCK=0 runs on the newest block: the daily CI job uses it to notice when Self upgrades the registry.
+        if (atBlock == 0) vm.createSelectFork(rpc);
+        else vm.createSelectFork(rpc, atBlock);
         meter = new HumanMeter(REGISTRY);
         book = new Guestbook(meter);
     }

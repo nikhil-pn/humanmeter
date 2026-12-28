@@ -4,9 +4,9 @@
 //   node script/deploy.mjs                                    dry run: checks and prints the plan, reads no key
 //   KEY_FILE=/path/to/key.env node script/deploy.mjs --yes    really deploys
 //
-// The key file has a line AGENT_PRIVATE_KEY=0x... ; KEY_NAME changes that name. Gas is paid in USDC (FEE_IN=celo for CELO).
+// Writes the addresses to contracts/deployment.json. The key file has a line AGENT_PRIVATE_KEY=0x... ; KEY_NAME changes that name. Gas is paid in USDC (FEE_IN=celo for CELO).
 import { encodeAbiParameters, parseAbi } from 'viem';
-import { REGISTRY, YES, artifact, checkChain, feeCurrency, pub, run, wallet } from './common.mjs';
+import { REGISTRY, YES, artifact, checkChain, feeCurrency, pub, record, run, wallet } from './common.mjs';
 
 run(async () => {
   await checkChain();
@@ -26,6 +26,7 @@ run(async () => {
     const args = encodeAbiParameters([{ type: 'address' }], [arg]);
     console.log(`    at ${receipt.contractAddress}, block ${receipt.blockNumber}, gas ${receipt.gasUsed}
     forge verify-contract ${receipt.contractAddress} src/${name}.sol:${name} --chain 42220 --compiler-version 0.8.28 --constructor-args ${args} --watch --verifier sourcify`);
+    record({ [name]: receipt.contractAddress, [`${name}Tx`]: hash });
     return receipt.contractAddress;
   };
   await deploy('Guestbook', await deploy('HumanMeter', REGISTRY));

@@ -1,5 +1,5 @@
 // Shared by deploy.mjs and demo.mjs. Keys are read from files outside the repo, only with --yes, and never printed.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createPublicClient, createWalletClient, formatEther, formatUnits, http, parseAbi } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { celo } from 'viem/chains';
@@ -21,6 +21,11 @@ export async function checkChain() {
 
 export const artifact = (name) =>
   JSON.parse(readFileSync(new URL(`../out/${name}.sol/${name}.json`, import.meta.url), 'utf8'));
+
+// Addresses and transactions of the mainnet deployment, for the README and scripts/recheck.sh.
+const RECORD = new URL('../deployment.json', import.meta.url);
+export const deployment = () => (existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : {});
+export const record = (more) => writeFileSync(RECORD, JSON.stringify({ ...deployment(), ...more }, null, 2) + '\n');
 
 export async function wallet(envFile, variable) {
   if (!envFile) throw new Error(`no key file given for ${variable}`);

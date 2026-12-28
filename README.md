@@ -44,10 +44,10 @@ You can also call the contract yourself: `meter.take(msg.sender, action, limit, 
 
 ## In front of an x402 seller
 
-It isn't on npm yet. Install it from the release:
+Install it from [npm](https://www.npmjs.com/package/humanmeter):
 
 ```bash
-npm i https://github.com/nikhil-pn/humanmeter/releases/download/v0.4.0/humanmeter-0.4.0.tgz @selfxyz/agent-sdk
+npm i humanmeter @selfxyz/agent-sdk
 ```
 
 ```ts

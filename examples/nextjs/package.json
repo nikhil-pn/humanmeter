@@ -6,7 +6,7 @@
     "@x402/core": "2.35.0",
     "@x402/evm": "2.35.0",
     "@x402/next": "2.35.0",
-    "humanmeter": "https://github.com/nikhil-pn/humanmeter/releases/download/v0.4.0/humanmeter-0.4.0.tgz",
+    "humanmeter": "^0.4.1",
     "next": "16.4.6",
     "react": "^19",
     "react-dom": "^19"
